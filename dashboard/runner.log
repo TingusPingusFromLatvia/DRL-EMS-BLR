@@ -1,0 +1,6 @@
+
+=== 2026-05-07T20:23:35.842971  session=c1898c90-9a8e-41e7-ac1a-7585543e31de ===
+cmd: docker exec -i hev_trainer_blr python -u /workspace/dashboard/runners/ddpg_runner.py --data /workspace/dashboard/uploads/51af4e63_bdc_output.csv --episodes 50 --parent /workspace
+ep 0: fuel=25.5916 soc=0.999
+ep 1: fuel=26.1619 soc=0.9975
+exited rc=1

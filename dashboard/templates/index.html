@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DRL EMS Optimiser — Bengaluru</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════ HEADER -->
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-glyph">⚡</span>
+    <div class="brand-text">
+      <span class="brand-title">DRL BASED EMS OPTIMISER</span>
+      <span class="brand-sub">BENGALURU · HYBRID ELECTRIC VEHICLE</span>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="status-pill" id="status-pill">
+      <span class="status-dot"></span>
+      <span class="status-label">IDLE</span>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════════ TABS -->
+<nav class="tab-bar">
+  <button class="tab active" data-tab="training">
+    <span class="tab-icon">◎</span> Training
+  </button>
+  <button class="tab" data-tab="testing">
+    <span class="tab-icon">▷</span> Testing
+  </button>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════ MAIN -->
+<main class="workspace">
+
+  <!-- ──────────────────────────────────────── TRAINING TAB -->
+  <div class="tab-content active" id="tab-training">
+
+    <!-- Left panel -->
+    <aside class="side-panel">
+
+      <div class="panel-section">
+        <div class="section-title">Training Sessions
+          <span class="badge" id="session-count">0</span>
+        </div>
+      </div>
+
+      <!-- Upload zone -->
+      <div class="panel-section">
+        <div class="upload-zone" id="train-upload-zone">
+          <input type="file" id="train-file-input" accept=".csv" hidden />
+          <div class="upload-icon">↑</div>
+          <div class="upload-text">Drop CSV or click to upload</div>
+          <div class="upload-hint">timestep · speed_ms · accel_ms2</div>
+        </div>
+        <div class="file-badge hidden" id="train-file-badge">
+          <span class="file-badge-icon">✓</span>
+          <span class="file-badge-name" id="train-file-name"></span>
+          <button class="file-badge-clear" id="train-file-clear">×</button>
+        </div>
+      </div>
+
+      <!-- Config -->
+      <div class="panel-section">
+        <div class="form-row">
+          <label class="form-label">Algorithm</label>
+          <select class="form-select" id="train-algorithm">
+            <option value="DDPG">DDPG</option>
+            <option value="DQN">DQN</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Max Episodes</label>
+          <input type="number" class="form-input" id="train-episodes" value="100" min="1" max="2000" />
+        </div>
+        <div class="form-row">
+          <label class="form-label">Session Name</label>
+          <input type="text" class="form-input" id="train-name" placeholder="Auto" />
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="panel-section">
+        <div class="btn-stack">
+          <button class="btn btn-start" id="btn-start">▶ Start Training</button>
+          <button class="btn btn-stop" id="btn-stop" disabled>■ Stop</button>
+        </div>
+      </div>
+
+      <!-- Session list -->
+      <div class="panel-section flex-fill">
+        <div class="session-list" id="session-list">
+          <div class="empty-state" id="session-empty">No sessions yet</div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- Right: charts panel -->
+    <section class="main-panel">
+
+      <!-- Stat cards row -->
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-label">Episode</div>
+          <div class="stat-value mono" id="stat-ep">—</div>
+        </div>
+        <div class="stat-card accent-teal">
+          <div class="stat-label">Fuel Economy</div>
+          <div class="stat-value mono" id="stat-fuel">—</div>
+          <div class="stat-unit">L/100 km</div>
+        </div>
+        <div class="stat-card accent-purple">
+          <div class="stat-label">SOC Final</div>
+          <div class="stat-value mono" id="stat-soc">—</div>
+        </div>
+        <div class="stat-card accent-amber">
+          <div class="stat-label">Best Fuel</div>
+          <div class="stat-value mono" id="stat-best">—</div>
+          <div class="stat-unit">L/100 km</div>
+        </div>
+        <div class="stat-card accent-red">
+          <div class="stat-label">Exploration</div>
+          <div class="stat-value mono" id="stat-explore">—</div>
+        </div>
+      </div>
+
+      <!-- Progress -->
+      <div class="progress-bar-wrap">
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+        </div>
+        <span class="progress-label" id="progress-label">0 / 0 episodes</span>
+      </div>
+
+      <!-- 2×2 chart grid -->
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">Fuel Economy</span>
+            <span class="chart-chip teal">L / 100 km</span>
+          </div>
+          <div class="chart-wrap"><canvas id="ch-fuel"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">SOC Final</span>
+            <span class="chart-chip purple">State of Charge</span>
+          </div>
+          <div class="chart-wrap"><canvas id="ch-soc"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">Mean Reward</span>
+            <span class="chart-chip amber">Avg Episode</span>
+          </div>
+          <div class="chart-wrap"><canvas id="ch-reward"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">Exploration</span>
+            <span class="chart-chip red">Noise / ε</span>
+          </div>
+          <div class="chart-wrap"><canvas id="ch-explore"></canvas></div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+  <!-- ──────────────────────────────────────── TESTING TAB -->
+  <div class="tab-content hidden" id="tab-testing">
+
+    <!-- Left panel -->
+    <aside class="side-panel">
+
+      <div class="panel-section">
+        <div class="section-title">Test Configuration</div>
+      </div>
+
+      <!-- Upload zone -->
+      <div class="panel-section">
+        <div class="upload-zone" id="test-upload-zone">
+          <input type="file" id="test-file-input" accept=".csv" hidden />
+          <div class="upload-icon">↑</div>
+          <div class="upload-text">Drop CSV or click to upload</div>
+          <div class="upload-hint">timestep · speed_ms · accel_ms2</div>
+        </div>
+        <div class="file-badge hidden" id="test-file-badge">
+          <span class="file-badge-icon">✓</span>
+          <span class="file-badge-name" id="test-file-name"></span>
+          <button class="file-badge-clear" id="test-file-clear">×</button>
+        </div>
+      </div>
+
+      <!-- Config -->
+      <div class="panel-section">
+        <div class="form-row">
+          <label class="form-label">Algorithm</label>
+          <select class="form-select" id="test-algorithm">
+            <option value="DDPG">DDPG</option>
+            <option value="DQN">DQN</option>
+            <option value="rule_based">Rule-based (baseline)</option>
+          </select>
+        </div>
+        <div class="form-row" id="test-ckpt-row">
+          <label class="form-label">Checkpoint</label>
+          <select class="form-select" id="test-checkpoint">
+            <option value="">Latest</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Run button -->
+      <div class="panel-section">
+        <button class="btn btn-start" id="btn-test-run">▷ Run Test</button>
+        <div class="spinner hidden" id="test-spinner">
+          <span class="spin-ring"></span>
+          <span class="spin-text">Running evaluation…</span>
+        </div>
+      </div>
+
+      <!-- Result summary -->
+      <div class="panel-section" id="test-summary-panel" style="display:none">
+        <div class="section-title">Results</div>
+        <div class="result-table">
+          <div class="result-row">
+            <span class="result-label">Algorithm</span>
+            <span class="result-value mono" id="res-algo">—</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">Fuel / 100 km</span>
+            <span class="result-value mono accent-teal" id="res-fuel">—</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">Rule-based</span>
+            <span class="result-value mono" id="res-rb-fuel">—</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">Improvement</span>
+            <span class="result-value mono accent-teal" id="res-improve">—</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">Final SOC</span>
+            <span class="result-value mono" id="res-soc">—</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">Distance</span>
+            <span class="result-value mono" id="res-dist">—</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">Violations</span>
+            <span class="result-value mono" id="res-viol">—</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">Trained Model</span>
+            <span class="result-value mono" id="res-trained">—</span>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- Right: test result charts -->
+    <section class="main-panel">
+
+      <div class="test-placeholder" id="test-placeholder">
+        <div class="placeholder-icon">▷</div>
+        <div class="placeholder-text">Upload a driving cycle CSV and run a test to see results here</div>
+      </div>
+
+      <div class="test-charts hidden" id="test-charts">
+        <div class="chart-grid test-chart-grid">
+          <div class="chart-card span-2">
+            <div class="chart-header">
+              <span class="chart-title">SOC Trajectory</span>
+              <span class="chart-chip purple">State of Charge over Time</span>
+              <div class="legend-row">
+                <span class="legend-dot teal"></span><span class="legend-label" id="leg-algo-name">DRL Agent</span>
+                <span class="legend-dot gray"></span><span class="legend-label">Rule-based</span>
+              </div>
+            </div>
+            <div class="chart-wrap tall"><canvas id="ch-test-soc"></canvas></div>
+          </div>
+          <div class="chart-card span-2">
+            <div class="chart-header">
+              <span class="chart-title">Vehicle Speed Profile</span>
+              <span class="chart-chip amber">km/h</span>
+            </div>
+            <div class="chart-wrap"><canvas id="ch-test-spd"></canvas></div>
+          </div>
+          <div class="chart-card span-2">
+            <div class="chart-header">
+              <span class="chart-title">Power Split — DRL Agent</span>
+              <span class="chart-chip teal">kW</span>
+            </div>
+            <div class="chart-wrap"><canvas id="ch-test-pwr"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <span class="chart-title">Fuel Economy Comparison</span>
+              <span class="chart-chip amber">L / 100 km</span>
+            </div>
+            <div class="chart-wrap"><canvas id="ch-test-bar"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <span class="chart-title">Power Split — Rule-based</span>
+              <span class="chart-chip gray">kW</span>
+            </div>
+            <div class="chart-wrap"><canvas id="ch-test-rb-pwr"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
